@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIC 해외 OJT 파견 관리</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif;font-size:13px;color:#1a1a1a;background:#f4f5f7}
+.topbar{background:#1F3864;color:white;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+.topbar-title{font-size:15px;font-weight:600}
+.topbar-sub{font-size:11px;opacity:.7;margin-top:2px}
+.save-badge{font-size:11px;background:rgba(255,255,255,.15);padding:4px 12px;border-radius:6px}
+.save-badge.saved{background:rgba(29,158,117,.5)}
+.save-badge.typing{background:rgba(239,158,39,.4)}
+.tabs{display:flex;background:white;border-bottom:1px solid #e5e7eb;overflow-x:auto}
+.tab{padding:11px 16px;font-size:12px;color:#6b7280;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:#1F3864;background:#f9fafb}
+.tab.active{color:#1F3864;border-bottom-color:#1F3864;font-weight:600}
+.content{padding:18px 20px;max-width:1200px;margin:0 auto}
+.page{display:none}.page.active{display:block}
+
+/* 상단 KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:white;border-radius:10px;padding:14px 16px;border:1px solid #e5e7eb}
+.kpi-label{font-size:11px;color:#6b7280;margin-bottom:4px}
+.kpi-val{font-size:24px;font-weight:700}
+
+/* 나라별 카드 3개 */
+.country-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.cc{background:white;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden}
+.cc-head{padding:12px 16px;border-bottom:1px solid #f3f4f6}
+.cc-title{font-size:13px;font-weight:700;margin-bottom:2px}
+.cc-sub{font-size:11px;color:#9ca3af}
+.cc-body{padding:14px 16px}
+.cc-mentor-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f9fafb}
+.cc-mentor-row:last-child{border-bottom:none}
+
+/* 공통 섹션 */
+.section{background:white;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:14px;overflow:hidden}
+.sec-head{padding:12px 16px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;justify-content:space-between;background:#fafafa}
+.sec-title{font-size:13px;font-weight:600;color:#1F3864}
+.sec-body{padding:16px}
+
+/* 비자 현황 — 나라별 카드 */
+.visa-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.vc{background:white;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden}
+.vc-head{padding:12px 16px;border-bottom:3px solid transparent}
+.vc-title{font-size:13px;font-weight:700;margin-bottom:2px}
+.vc-sub{font-size:11px;color:#9ca3af}
+.vc-body{padding:14px 16px}
+.step-row{margin-bottom:9px}
+.step-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.prog-bar{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .4s}
+.pct-big{font-size:22px;font-weight:700;margin-bottom:2px}
+.pct-sub{font-size:11px;color:#9ca3af}
+
+/* 이슈 */
+.issue-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f3f4f6}
+.issue-row:last-child{border-bottom:none}
+.issue-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:5px}
+
+/* 공통 */
+.badge{font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap;display:inline-block}
+.b-green{background:#dcfce7;color:#166534}
+.b-amber{background:#fef3c7;color:#92400e}
+.b-red{background:#fee2e2;color:#991b1b}
+.b-blue{background:#dbeafe;color:#1e40af}
+.b-purple{background:#ede9fe;color:#5b21b6}
+.b-teal{background:#ccfbf1;color:#134e4a}
+.b-gray{background:#f3f4f6;color:#6b7280}
+.btn{padding:6px 14px;border-radius:8px;border:1px solid #d1d5db;background:white;cursor:pointer;font-size:12px;color:#374151;transition:all .15s}
+.btn:hover{background:#f9fafb;border-color:#9ca3af}
+.btn-primary{background:#1F3864;color:white;border-color:#1F3864}
+.btn-primary:hover{background:#162d4f}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-danger{color:#991b1b;border-color:#fca5a5}
+.btn-danger:hover{background:#fee2e2}
+.avatar{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.av-1{background:#dbeafe;color:#1e40af}
+.av-2{background:#ede9fe;color:#5b21b6}
+.av-3{background:#ccfbf1;color:#134e4a}
+.cp-1{background:#dbeafe;color:#1e40af}
+.cp-2{background:#ede9fe;color:#5b21b6}
+.cp-3{background:#ccfbf1;color:#134e4a}
+.country-pill{display:inline-flex;font-size:11px;padding:2px 9px;border-radius:20px;font-weight:500}
+select,input[type=text],input[type=date],textarea{font-family:inherit;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid #d1d5db;color:#374151;width:100%;background:white;outline:none;transition:border .15s}
+select:focus,input:focus,textarea:focus{border-color:#1F3864;box-shadow:0 0 0 3px rgba(31,56,100,.08)}
+textarea{resize:vertical;min-height:70px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-label{font-size:11px;color:#6b7280;font-weight:600}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:flex-start;justify-content:center;padding-top:60px;overflow-y:auto}
+.modal-backdrop.open{display:flex}
+.modal{background:white;border-radius:14px;width:500px;max-width:95%;padding:24px;margin-bottom:60px}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:18px;color:#1F3864}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@media(max-width:700px){
+  .kpi-row,.country-cards,.visa-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+}
+.cat-tab{padding:9px 18px;font-size:12px;color:#6b7280;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s}
+.cat-tab:hover{color:#1F3864;background:#f3f4f6}
+.cat-tab-active{color:#1F3864;border-bottom-color:#1F3864;font-weight:600;background:white}
+.it-hd{padding:8px 10px;display:flex;align-items:center}
+.it-hd select:focus{outline:none;box-shadow:none}
+.it-row{display:grid;grid-template-columns:32px 110px 80px 80px 90px 180px 1fr 90px 76px;gap:0;border-bottom:1px solid #f3f4f6;transition:background .1s}
+.it-row:hover{background:#fafafa}
+.it-row:last-child{border-bottom:none}
+.it-cell{padding:9px 10px;font-size:12px;display:flex;align-items:flex-start;word-break:break-word}
+.it-expand{cursor:pointer;width:36px;justify-content:center;align-items:center;color:#9ca3af;font-size:14px;user-select:none}
+.it-detail{display:none;grid-column:1/-1;background:#f9fafb;border-bottom:1px solid #e5e7eb;padding:14px 16px 14px 46px}
+.it-detail.open{display:block}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">CIC 해외 OJT 파견 관리</div>
+    <div class="topbar-sub">2025년 5월 7일 ~ 7월 3일 &nbsp;·&nbsp; CIC1 아태(대만) · CIC2 유라시아(러시아·카자흐·우즈벡) · CIC3 인도네시아 &nbsp;·&nbsp; 총 14명</div>
+  </div>
+  <div id="save-status" class="save-badge">저장됨</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview',this)">종합 현황</div>
+  <div class="tab" onclick="showTab('visa',this)">비자 현황</div>
+  <div class="tab" onclick="showTab('issues',this)">이슈 관리</div>
+</div>
+
+<div class="content">
+
+  <!-- ══ 종합 현황 ══ -->
+  <div id="tab-overview" class="page active">
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">총 파견 인원</div><div class="kpi-val" style="color:#1F3864">14</div></div>
+      <div class="kpi"><div class="kpi-label">전체 비자 발급 완료</div><div class="kpi-val" id="kpi-visa" style="color:#16a34a">0%</div></div>
+      <div class="kpi"><div class="kpi-label">미해결 이슈</div><div class="kpi-val" id="kpi-issues" style="color:#dc2626">0</div></div>
+    </div>
+
+    <!-- 나라별 카드: 비자 진행률 + 멘토 배정 -->
+    <div class="country-cards" id="overview-cards"></div>
+
+  </div>
+
+  <!-- ══ 비자 현황 ══ -->
+  <div id="tab-visa" class="page">
+
+    <!-- 본부별 진행률 카드 -->
+    <div class="visa-grid" id="visa-grid"></div>
+
+    <!-- 대상자 명단 + 단계별 진행현황 -->
+    <div class="section">
+      <div class="sec-head">
+        <div class="sec-title">대상자별 비자 진행현황</div>
+        <div class="toolbar">
+          <select id="visa-filter" style="width:160px;font-size:12px" onchange="renderVisaTable()">
+            <option value="">전체 본부</option>
+            <option value="CIC1">CIC 1본부 (아태)</option>
+            <option value="CIC2">CIC 2본부 (유라시아)</option>
+            <option value="CIC3">CIC 3본부 (인도네시아)</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openAddVisa()">+ 추가</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th>이름</th><th>본부</th><th>파견국</th><th>비자 종류</th>
+            <th style="text-align:center">①신청서</th>
+            <th style="text-align:center">②서류</th>
+            <th style="text-align:center">③영사관</th>
+            <th style="text-align:center">④심사</th>
+            <th style="text-align:center">⑤발급</th>
+            <th style="text-align:center">진행단계</th>
+            <th>비고</th><th></th>
+          </tr></thead>
+          <tbody id="visa-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+  <!-- ══ 이슈 관리 ══ -->
+  <div id="tab-issues" class="page">
+
+    <!-- O/X 매트릭스 -->
+    <div class="section" style="margin-bottom:14px">
+      <div class="sec-head">
+        <div class="sec-title">이슈 현황 매트릭스</div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="font-size:11px;color:#9ca3af;display:flex;gap:10px;align-items:center">
+            <span><span style="color:#dc2626;font-weight:700">✕</span> 미해결</span>
+            <span><span style="color:#d97706;font-weight:700">△</span> 진행중</span>
+            <span><span style="color:#16a34a;font-weight:700">○</span> 해결</span>
+            <span style="color:#d1d5db">— 해당없음</span>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openAddIssue()">+ 이슈 등록</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:#f9fafb">
+            <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:700;color:#6b7280;border-bottom:1.5px solid #e5e7eb;min-width:180px">본부</th>
+            <th style="padding:10px 24px;text-align:center;font-size:12px;font-weight:700;color:#7c3aed;border-bottom:1.5px solid #e5e7eb;min-width:90px">항공</th>
+            <th style="padding:10px 24px;text-align:center;font-size:12px;font-weight:700;color:#0d9488;border-bottom:1.5px solid #e5e7eb;min-width:90px">숙소</th>
+            <th style="padding:10px 24px;text-align:center;font-size:12px;font-weight:700;color:#d97706;border-bottom:1.5px solid #e5e7eb;min-width:90px">과제</th>
+            <th style="padding:10px 24px;text-align:center;font-size:12px;font-weight:700;color:#2563eb;border-bottom:1.5px solid #e5e7eb;min-width:90px">멘토</th>
+            <th style="padding:10px 24px;text-align:center;font-size:12px;font-weight:700;color:#6b7280;border-bottom:1.5px solid #e5e7eb;min-width:90px">기타</th>
+          </tr></thead>
+          <tbody id="issue-matrix"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 등록 이슈 목록 -->
+    <div class="section">
+      <div class="sec-head">
+        <div class="sec-title">등록 이슈 목록</div>
+        <div class="toolbar">
+          <select id="f-h-status" onchange="renderIssues()" style="width:90px;font-size:12px">
+            <option value="">전체 상태</option>
+            <option>미해결</option><option>진행중</option><option>해결</option>
+          </select>
+        </div>
+      </div>
+      <div id="issue-list-simple"></div>
+    </div>
+
+  </div>
+
+<!-- 모달 -->
+<div id="modal-backdrop" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-title" id="modal-title"></div>
+    <div id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="saveModal()">등록 완료</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GROUPS=[
+  {key:'CIC1',label:'CIC 1본부 (아태)',      countries:['대만'],                              flags:'🇹🇼',        color:'#2563eb',pill:'cp-1',av:'av-1'},
+  {key:'CIC2',label:'CIC 2본부 (유라시아)',  countries:['러시아','카자흐스탄','우즈베키스탄'],flags:'🇷🇺🇰🇿🇺🇿',color:'#7c3aed',pill:'cp-2',av:'av-2'},
+  {key:'CIC3',label:'CIC 3본부 (인도네시아)',countries:['인도네시아'],                        flags:'🇮🇩',        color:'#0d9488',pill:'cp-3',av:'av-3'},
+];
+const GK={CIC1:GROUPS[0],CIC2:GROUPS[1],CIC3:GROUPS[2]};
+const STEP_LABELS=['신청서 작성','서류 제출','영사관 접수','심사 진행','발급 완료'];
+const STATUS_B={완료:'b-green',진행중:'b-amber',미시작:'b-red',미해결:'b-red',해결:'b-green'};
+const RISK_B={높음:'b-red',중간:'b-amber',낮음:'b-green'};
+const RISK_C={높음:'#dc2626',중간:'#d97706',낮음:'#16a34a'};
+const COUNTRY_FLAG={'대만':'🇹🇼','러시아':'🇷🇺','카자흐스탄':'🇰🇿','우즈베키스탄':'🇺🇿','인도네시아':'🇮🇩'};
+
+const DEF={
+  visa:[
+    {id:1, name:'장제인', group:'CIC1',country:'대만',        type:'공작증', steps:['완료','완료','','',''],note:''},
+    {id:2, name:'최유원', group:'CIC1',country:'대만',        type:'공작증', steps:['완료','완료','','',''],note:''},
+    {id:3, name:'송현석', group:'CIC1',country:'대만',        type:'공작증', steps:['완료','완료','','',''],note:''},
+    {id:4, name:'전창렬', group:'CIC1',country:'대만',        type:'공작증', steps:['완료','완료','','',''],note:''},
+    {id:5,  name:'황휘연', group:'CIC2',country:'러시아',      type:'상용비자',steps:['완료','완료','','',''],note:''},
+    {id:6,  name:'황휘연', group:'CIC2',country:'카자흐스탄',  type:'상용비자',steps:['진행중','','','',''],note:''},
+    {id:7,  name:'황휘연', group:'CIC2',country:'우즈베키스탄',type:'상용비자',steps:['','','','',''],note:''},
+    {id:8,  name:'김소연', group:'CIC2',country:'러시아',      type:'상용비자',steps:['완료','완료','','',''],note:''},
+    {id:9,  name:'김소연', group:'CIC2',country:'카자흐스탄',  type:'상용비자',steps:['진행중','','','',''],note:''},
+    {id:10, name:'김소연', group:'CIC2',country:'우즈베키스탄',type:'상용비자',steps:['','','','',''],note:''},
+    {id:11, name:'이가은', group:'CIC2',country:'러시아',      type:'상용비자',steps:['진행중','','','',''],note:'신청서 진행중'},
+    {id:12, name:'이가은', group:'CIC2',country:'카자흐스탄',  type:'상용비자',steps:['진행중','','','',''],note:'신청서 진행중'},
+    {id:13, name:'이가은', group:'CIC2',country:'우즈베키스탄',type:'상용비자',steps:['','','','',''],note:'신청서 진행중'},
+    {id:14, name:'여현승', group:'CIC2',country:'러시아',      type:'상용비자',steps:['완료','완료','','',''],note:''},
+    {id:15, name:'여현승', group:'CIC2',country:'카자흐스탄',  type:'상용비자',steps:['진행중','','','',''],note:''},
+    {id:16, name:'여현승', group:'CIC2',country:'우즈베키스탄',type:'상용비자',steps:['','','','',''],note:''},
+    {id:17, name:'이준형', group:'CIC2',country:'러시아',      type:'상용비자',steps:['완료','완료','','',''],note:''},
+    {id:18, name:'이준형', group:'CIC2',country:'카자흐스탄',  type:'상용비자',steps:['진행중','','','',''],note:''},
+    {id:19, name:'이준형', group:'CIC2',country:'우즈베키스탄',type:'상용비자',steps:['','','','',''],note:''},
+    {id:20,name:'강지현', group:'CIC3',country:'인도네시아',  type:'ITAS',   steps:['완료','완료','완료','',''],note:''},
+    {id:21,name:'문인하', group:'CIC3',country:'인도네시아',  type:'ITAS',   steps:['완료','완료','완료','',''],note:''},
+    {id:22,name:'이수빈', group:'CIC3',country:'인도네시아',  type:'ITAS',   steps:['완료','완료','완료','',''],note:''},
+    {id:23,name:'김용진', group:'CIC3',country:'인도네시아',  type:'ITAS',   steps:['완료','완료','완료','',''],note:''},
+    {id:24,name:'윤재훈', group:'CIC3',country:'인도네시아',  type:'ITAS',   steps:['완료','완료','완료','',''],note:''},
+  ],
+  mentors:[
+    {id:1,group:'CIC1',name:'이채명',role:'총괄멘토',status:'배정완료',note:'1본부 담당'},
+    {id:2,group:'CIC2',name:'권혁준',role:'총괄멘토',status:'배정완료',note:'2본부 담당'},
+    {id:3,group:'CIC3',name:'전지훈',role:'총괄멘토',status:'배정완료',note:'3본부 담당'},
+  ],
+  issues:[
+    {id:1,date:'2025-04-15',groups:['CIC2'],group:'CIC2',category:'비자',title:'비자 추가 (카작&우즈벡)',status:'미해결',person:'권혁준',content:'러시아 상용비자 발급 중 여권 2주 이상 대사관 제출중이라 동시 비자 신청 불가. 출국예정일 조정 이슈.',plan:''},
+  ]
+};
+
+let DB={visa:[],mentors:[],issues:[]};
+let nextId={visa:200,mentors:200,issues:200};
+let modalMode='',editId=null;
+window._issueCat='';
+
+function checkDraftRestore(){
+  try{
+    const raw=localStorage.getItem('ojt_v2_issue_draft');
+    if(!raw)return;
+    const {editId:dId, draft}=JSON.parse(raw);
+    if(!draft||!draft.title)return;
+    if(confirm(`'${draft.title}' 이슈의 미저장 초안이 있습니다. 이어서 작성하시겠어요?`)){
+      editId=dId||null;
+      window._issueDraft=draft;
+      openModal(dId?'이슈 수정':'이슈 등록', issueForm(draft),'issue');
+      attachIssueDraft();
+    }else{
+      localStorage.removeItem('ojt_v2_issue_draft');
+    }
+  }catch{}
+}
+function loadData(){
+  const VER='v4.25';
+  if(localStorage.getItem('ojt_ver')!==VER){
+    ['visa','mentors','issues'].forEach(k=>localStorage.removeItem('ojt_v2_'+k));
+    localStorage.setItem('ojt_ver',VER);
+  }
+  for(const k of ['visa','mentors','issues']){
+    try{const s=localStorage.getItem('ojt_v2_'+k);DB[k]=s?JSON.parse(s):JSON.parse(JSON.stringify(DEF[k]));}
+    catch{DB[k]=JSON.parse(JSON.stringify(DEF[k]));}
+    nextId[k]=Math.max(...DB[k].map(x=>x.id||0),99)+1;
+  }
+  renderAll();
+  setTimeout(checkDraftRestore, 300);
+}
+function saveData(k){
+  try{localStorage.setItem('ojt_v2_'+k,JSON.stringify(DB[k]));showSaved();}
+  catch{document.getElementById('save-status').textContent='저장 오류';}
+}
+function showSaved(){
+  const el=document.getElementById('save-status');
+  el.textContent='저장됨 ✓';el.className='save-badge saved';
+  setTimeout(()=>{el.textContent='데이터 저장됨';el.className='save-badge saved';},2000);
+}
+function renderAll(){renderOverview();renderVisaGrid();renderVisaTable();renderIssues();}
+function showTab(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+function badge(t,c){return `<span class="badge ${c||'b-gray'}">${t}</span>`;}
+
+/* ─── 비자 단계 진행률 계산 (인원수 무관, 5단계 프로세스 기준) ─── */
+function calcVisaProgress(gkey){
+  const gv=DB.visa.filter(v=>v.group===gkey);
+  if(!gv.length)return{stepPct:[0,0,0,0,0],overall:0,done:0,inprog:0,total:0};
+  const total=gv.length;
+  // 각 단계별: 해당 단계가 '완료'인 사람 비율
+  const stepPct=STEP_LABELS.map((_,si)=>
+    Math.round(gv.filter(v=>v.steps[si]==='완료').length/total*100)
+  );
+  const done=gv.filter(v=>v.steps[4]==='완료').length;
+  const inprog=gv.filter(v=>v.steps.some(s=>s==='진행중')&&v.steps[4]!=='완료').length;
+  // 전체 진행률: (각 단계 완료율 합산) / 5
+  const overall=Math.round(stepPct.reduce((a,b)=>a+b,0)/5);
+  return{stepPct,overall,done,inprog,total};
+}
+
+/* ─── 종합 현황 ─── */
+function renderOverview(){
+  // 전체 비자 완료율
+  const allProg=GROUPS.map(g=>calcVisaProgress(g.key).overall);
+  const avgProg=Math.round(allProg.reduce((a,b)=>a+b,0)/GROUPS.length);
+  document.getElementById('kpi-visa').textContent=avgProg+'%';
+  document.getElementById('kpi-issues').textContent=DB.issues.filter(i=>i.status!=='해결').length;
+
+  // 나라별 카드
+  document.getElementById('overview-cards').innerHTML=GROUPS.map(g=>{
+    const p=calcVisaProgress(g.key);
+    const gMentors=DB.mentors.filter(m=>m.group===g.key);
+    const mentorRows=gMentors.length
+      ?gMentors.map(m=>`
+        <div class="cc-mentor-row">
+          <div class="avatar ${g.av}">${m.name==='미정'?'?':m.name[0]}</div>
+          <div style="flex:1">
+            <div style="font-size:12px;font-weight:600;${m.status==='미배정'?'color:#d97706':''}">${m.name}</div>
+            <div style="font-size:11px;color:#9ca3af">${m.role||'멘토'}${m.note?' · '+m.note:''}</div>
+          </div>
+          ${badge(m.status,m.status==='배정완료'?'b-green':'b-amber')}
+        </div>`).join('')
+      :`<div style="font-size:12px;color:#9ca3af;padding:4px 0">멘토 미배정</div>`;
+
+    return `<div class="cc" style="border-top:3px solid ${g.color}">
+      <div class="cc-head">
+        <div class="cc-title" style="color:${g.color}">${g.label}</div>
+        <div class="cc-sub">${g.flags} ${g.countries.join(' · ')}</div>
+      </div>
+      <div class="cc-body">
+        <!-- 비자 진행률 -->
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+            <span style="font-size:11px;color:#6b7280;font-weight:600">비자 발급 진행률</span>
+            <span style="font-size:18px;font-weight:700;color:${g.color}">${p.overall}%</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${p.overall}%;background:${g.color}"></div></div>
+          <div style="font-size:11px;color:#9ca3af;margin-top:3px">${(() => {
+        const members=[...new Set(DB.visa.filter(v=>v.group===g.key).map(v=>v.name))];
+        const done=members.filter(n=>DB.visa.filter(v=>v.group===g.key&&v.name===n).every(v=>v.steps[4]==='완료')).length;
+        const inprog=members.filter(n=>DB.visa.filter(v=>v.group===g.key&&v.name===n).some(v=>v.steps.some(s=>s==='진행중')&&v.steps[4]!=='완료')).length;
+        return '완료 '+done+'명 · 진행중 '+inprog+'명 · 전체 '+members.length+'명'+(g.key==='CIC2'?' (3개국 비자)':'');
+      })()}</div>
+        </div>
+        <!-- 구분선 -->
+        <div style="height:1px;background:#f3f4f6;margin-bottom:10px"></div>
+        <!-- 멘토 배정 -->
+        <div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:6px">멘토 배정 현황</div>
+        ${mentorRows}
+        <button class="btn btn-sm" style="margin-top:10px;width:100%;font-size:11px" onclick="openAddMentor('${g.key}')">+ 멘토 추가/수정</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── 비자 현황 탭: 나라별 카드 (단계별 프로세스 진행률) ─── */
+function renderVisaGrid(){
+  document.getElementById('visa-grid').innerHTML=GROUPS.map(g=>{
+    const p=calcVisaProgress(g.key);
+    const stepRows=STEP_LABELS.map((l,i)=>`
+      <div class="step-row">
+        <div class="step-label">
+          <span>${i+1}단계 · ${l}</span>
+          <span style="font-weight:600;color:${p.stepPct[i]===100?'#16a34a':p.stepPct[i]>0?'#d97706':'#9ca3af'}">${p.stepPct[i]}%</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${p.stepPct[i]}%;background:${p.stepPct[i]===100?'#16a34a':p.stepPct[i]>0?'#f59e0b':g.color}"></div></div>
+      </div>`).join('');
+
+    // CIC2: 3개국 × 5명 구조 — 국가별 탭으로 표시
+    let countryDetail = '';
+    if(g.key==='CIC2'){
+      const countries=['러시아','카자흐스탄','우즈베키스탄'];
+      const members=[...new Set(DB.visa.filter(v=>v.group==='CIC2').map(v=>v.name))];
+      countryDetail = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #f3f4f6">'
+        +'<div style="font-size:11px;font-weight:600;color:#9ca3af;margin-bottom:8px">국가별 비자 현황 (5명 × 3개국)</div>'
+        +countries.map(c=>{
+          const cvs=DB.visa.filter(v=>v.group==='CIC2'&&v.country===c);
+          const done=cvs.filter(v=>v.steps[4]==='완료').length;
+          const inprog=cvs.filter(v=>v.steps.some(s=>s==='진행중')&&v.steps[4]!=='완료').length;
+          const pct=cvs.length?Math.round(cvs.filter(v=>v.steps[4]==='완료').length/cvs.length*100):0;
+          // 단계별 완료율
+          const sTeps=STEP_LABELS.map((_,si)=>cvs.length?Math.round(cvs.filter(v=>v.steps[si]==='완료').length/cvs.length*100):0);
+          const overallC=Math.round(sTeps.reduce((a,b)=>a+b,0)/5);
+          return `<div style="margin-bottom:12px;padding:10px 12px;background:#f9fafb;border-radius:8px;border:1px solid #f3f4f6">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-size:12px;font-weight:600">${COUNTRY_FLAG[c]||''} ${c}</span>
+              <span style="font-size:13px;font-weight:700;color:#7c3aed">${overallC}%</span>
+            </div>
+            <div class="prog-bar" style="margin-bottom:5px"><div class="prog-fill" style="width:${overallC}%;background:#7c3aed"></div></div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
+              ${cvs.map(v=>{
+                const st=v.steps[4]==='완료'?'완료':v.steps.some(s=>s==='진행중')?'진행중':'대기';
+                const col=st==='완료'?'#166534':st==='진행중'?'#92400e':'#6b7280';
+                const bg=st==='완료'?'#dcfce7':st==='진행중'?'#fef3c7':'#f3f4f6';
+                return `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${bg};color:${col};font-weight:600">${v.name}</span>`;
+              }).join('')}
+            </div>
+          </div>`;
+        }).join('')+'</div>';
+    }
+
+    return `<div class="vc">
+      <div class="vc-head" style="border-bottom-color:${g.color}">
+        <div class="vc-title" style="color:${g.color}">${g.label}</div>
+        <div class="vc-sub">${g.flags} ${g.countries.join(' · ')} · ${p.total}명</div>
+      </div>
+      <div class="vc-body">
+        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:14px">
+          <span class="pct-big" style="color:${g.color}">${p.overall}%</span>
+          <span class="pct-sub">전체 진행률</span>
+          <div style="margin-left:auto">${badge('완료 '+p.done,'b-green')} ${badge('진행 '+p.inprog,'b-amber')}</div>
+        </div>
+        ${stepRows}
+        ${countryDetail}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── 비자 전체 목록 테이블 ─── */
+function renderVisaTable(){
+  const f=document.getElementById('visa-filter')?.value||'';
+  const rows=DB.visa.filter(v=>!f||v.group===f);
+  const STATUS_DOT={완료:'#16a34a',진행중:'#f59e0b','':'#e5e7eb'};
+  let prevName='', prevGroup='';
+  let tableHtml='';
+  rows.forEach(v=>{
+    const g=GK[v.group]||{};
+    const done=v.steps.filter(s=>s==='완료').length;
+    const stepCells=v.steps.map(s=>{
+      const col=STATUS_DOT[s]||'#e5e7eb';
+      const lbl=s==='완료'?'완료':s==='진행중'?'진행중':'—';
+      const fc=s==='완료'?'#166534':s==='진행중'?'#92400e':'#9ca3af';
+      const bg=s==='완료'?'#dcfce7':s==='진행중'?'#fef3c7':'#f9fafb';
+      return `<td style="text-align:center;padding:8px 6px">${s?`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${bg};color:${fc};font-weight:600">${lbl}</span>`:''}</td>`;
+    }).join('');
+    const sameNameGroup = v.name===prevName && v.group===prevGroup;
+    const nameTd = sameNameGroup
+      ? `<td style="padding:8px 10px;font-size:11px;color:#9ca3af;border-left:3px solid ${g.color||'#e5e7eb'}">↳</td><td></td>`
+      : `<td style="padding:8px 10px;font-weight:600;border-left:3px solid ${g.color||'#e5e7eb'}">${v.name}</td>
+         <td style="padding:8px 10px"><span class="country-pill ${g.pill||''}" style="font-size:11px">${g.label||v.group}</span></td>`;
+    prevName=v.name; prevGroup=v.group;
+    tableHtml+=`<tr style="${sameNameGroup?'background:#fafafa':''}">
+      ${nameTd}
+      <td style="padding:8px 10px;font-size:11px;color:#6b7280">${COUNTRY_FLAG[v.country]||''} ${v.country||'—'}</td>
+      <td style="padding:8px 10px;font-size:11px;color:#6b7280">${v.type||'—'}</td>
+      ${stepCells}
+      <td style="padding:8px 10px;text-align:center">
+        <div style="font-size:11px;font-weight:700;color:${done===5?'#16a34a':done>0?'#d97706':'#9ca3af'}">${done}/5</div>
+        <div style="height:4px;background:#f3f4f6;border-radius:2px;margin-top:3px;width:40px">
+          <div style="height:100%;border-radius:2px;background:${done===5?'#16a34a':'#f59e0b'};width:${done/5*100}%"></div>
+        </div>
+      </td>
+      <td style="padding:8px 10px;font-size:11px;color:#9ca3af">${v.note||''}</td>
+      <td style="padding:8px 6px"><button class="btn btn-sm" onclick="editVisa(${v.id})">수정</button></td>
+    </tr>`;
+  });
+  document.getElementById('visa-body').innerHTML = tableHtml||'<tr><td colspan="12" style="padding:20px;text-align:center;color:#9ca3af;font-size:12px">데이터 없음</td></tr>';
+}
+
+/* ─── 이슈 ─── */
+
+function getMatrixKey(group,cat){return 'ojt_mx_'+group+'_'+cat;}
+function getMatrixVal(group,cat){
+  try{const v=localStorage.getItem(getMatrixKey(group,cat));return v||'';}catch{return '';}
+}
+function setMatrixVal(group,cat,val){
+  try{localStorage.setItem(getMatrixKey(group,cat),val);}catch{}
+  renderMatrix();
+  showSaved();
+}
+function renderMatrix(){
+  const CATS=['항공','숙소','과제','멘토','기타'];
+  const ROWS=[
+    {key:'CIC1',label:'CIC 1본부 (아태)'},
+    {key:'CIC2',label:'CIC 2본부 (유라시아)'},
+    {key:'CIC3',label:'CIC 3본부 (인도네시아)'},
+  ];
+  const SYM={
+    '미해결':{sym:'✕',col:'#dc2626',bg:'#fee2e2'},
+    '진행중':{sym:'△',col:'#d97706',bg:'#fef3c7'},
+    '해결':  {sym:'○',col:'#16a34a',bg:'#dcfce7'},
+    '':      {sym:'—',col:'#d1d5db',bg:'#f9fafb'},
+  };
+  const tbody=document.getElementById('issue-matrix');
+  if(!tbody)return;
+  tbody.innerHTML=ROWS.map((row,ri)=>{
+    const bg=ri%2===0?'white':'#fafafa';
+    const cells=CATS.map(cat=>{
+      const val=getMatrixVal(row.key,cat);
+      const s=SYM[val]||SYM[''];
+      return `<td style="padding:8px 16px;text-align:center;border-bottom:1px solid #f3f4f6;background:${bg}">
+        <div style="position:relative;display:inline-block">
+          <div onclick="openCellDropdown('${row.key}','${cat}',event)"
+               style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:${s.bg};border:1.5px solid ${s.col}30;transition:all .15s"
+               title="클릭해서 상태 변경">
+            <span style="font-size:18px;font-weight:800;color:${s.col}">${s.sym}</span>
+          </div>
+          <div id="dd-${row.key}-${cat}" style="display:none;position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:999;background:white;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:110px;overflow:hidden">
+            ${['미해결','진행중','해결',''].map(opt=>{
+              const so=SYM[opt]||SYM[''];
+              const isSelected=val===opt;
+              return `<div onclick="setMatrixVal('${row.key}','${cat}','${opt}');closeAllDropdowns();event.stopPropagation()"
+                style="padding:9px 14px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12px;background:${isSelected?'#f3f4f6':'white'};font-weight:${isSelected?'700':'400'}"
+                onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='${isSelected?'#f3f4f6':'white'}'">
+                <span style="font-size:16px;font-weight:800;color:${so.col};width:20px;text-align:center">${so.sym}</span>
+                <span style="color:#374151">${opt||'해당없음'}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </td>`;
+    }).join('');
+    const pill=`<span class="country-pill ${GK[row.key]?.pill||''}" style="font-size:11px">${row.label}</span>`;
+    return `<tr><td style="padding:10px 16px;border-bottom:1px solid #f3f4f6;background:${bg};font-weight:600">${pill}</td>${cells}</tr>`;
+  }).join('');
+}
+function openCellDropdown(group,cat,e){
+  e.stopPropagation();
+  const ddId='dd-'+group+'-'+cat;
+  const isOpen=document.getElementById(ddId)?.style.display==='block';
+  closeAllDropdowns();
+  if(!isOpen){const dd=document.getElementById(ddId);if(dd)dd.style.display='block';}
+}
+function closeAllDropdowns(){
+  document.querySelectorAll('[id^="dd-CIC"]').forEach(d=>d.style.display='none');
+}
+document.addEventListener('click',closeAllDropdowns);
+function resetIssueFilter(){}
+
+function getMatrixKey(g,c){return 'mx_'+g+'_'+c;}
+function getMatrixVal(g,c){try{return localStorage.getItem(getMatrixKey(g,c))||'';}catch{return '';}}
+function setMatrixVal(g,c,v){
+  try{localStorage.setItem(getMatrixKey(g,c),v);}catch{}
+  renderMatrix();
+  showSaved();
+}
+function openCellDD(g,c){
+  closeAllDD();
+  const dd=document.getElementById('dd-'+g+'-'+c);
+  if(dd)dd.style.display='block';
+  event.stopPropagation();
+}
+function closeAllDD(){
+  document.querySelectorAll('[id^="dd-"]').forEach(d=>d.style.display='none');
+}
+document.addEventListener('click',closeAllDD);
+
+function renderMatrix(){
+  const CATS=['항공','숙소','과제','멘토','기타'];
+  const ROWS=[
+    {key:'CIC1',label:'CIC 1본부 (아태)'},
+    {key:'CIC2',label:'CIC 2본부 (유라시아)'},
+    {key:'CIC3',label:'CIC 3본부 (인도네시아)'},
+  ];
+  const SYM={
+    '미해결':{s:'✕',c:'#dc2626',b:'#fee2e2'},
+    '진행중':{s:'△',c:'#d97706',b:'#fef3c7'},
+    '해결':  {s:'○',c:'#16a34a',b:'#dcfce7'},
+    '':      {s:'—',c:'#d1d5db',b:'#f9fafb'},
+  };
+  const tbody=document.getElementById('issue-matrix');
+  if(!tbody)return;
+  tbody.innerHTML=ROWS.map((row,ri)=>{
+    const bg=ri%2===0?'white':'#fafafa';
+    const cells=CATS.map(cat=>{
+      const val=getMatrixVal(row.key,cat);
+      const sv=SYM[val]||SYM[''];
+      const opts=['미해결','진행중','해결',''].map(opt=>{
+        const so=SYM[opt]||SYM[''];
+        const sel=val===opt;
+        return `<div onclick="setMatrixVal('${row.key}','${cat}','${opt}');closeAllDD()"
+          style="padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12px;background:${sel?'#f3f4f6':'white'}"
+          onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='${sel?'#f3f4f6':'white'}'">
+          <span style="font-size:16px;font-weight:800;color:${so.c};width:22px;text-align:center">${so.s}</span>
+          <span style="color:#374151;font-weight:${sel?700:400}">${opt||'해당없음'}</span>
+        </div>`;
+      }).join('');
+      return `<td style="padding:8px 16px;text-align:center;border-bottom:1px solid #f3f4f6;background:${bg}">
+        <div style="position:relative;display:inline-block">
+          <div onclick="openCellDD('${row.key}','${cat}')"
+            style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:${sv.b};border:1.5px solid ${sv.c}40;transition:all .15s">
+            <span style="font-size:18px;font-weight:800;color:${sv.c}">${sv.s}</span>
+          </div>
+          <div id="dd-${row.key}-${cat}"
+            style="display:none;position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:999;background:white;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:110px;overflow:hidden">
+            ${opts}
+          </div>
+        </div>
+      </td>`;
+    }).join('');
+    const pill=`<span class="country-pill ${GK[row.key]?.pill||''}" style="font-size:11px">${row.label}</span>`;
+    return `<tr><td style="padding:10px 16px;border-bottom:1px solid #f3f4f6;background:${bg}">${pill}</td>${cells}</tr>`;
+  }).join('');
+}
+
+function renderIssues(){
+  renderMatrix();
+  const sf=document.getElementById('f-h-status')?.value||'';
+  const wrap=document.getElementById('issue-list-simple');
+  if(!wrap)return;
+  const filtered=DB.issues.filter(i=>!sf||i.status===sf);
+  if(!filtered.length){
+    wrap.innerHTML='<div style="padding:20px;font-size:12px;color:#9ca3af;text-align:center">등록된 이슈가 없습니다.</div>';
+    return;
+  }
+  const SC={미해결:'#dc2626',진행중:'#d97706',해결:'#16a34a'};
+  const SB={미해결:'#fee2e2',진행중:'#fef3c7',해결:'#dcfce7'};
+  const SS={미해결:'✕',진행중:'△',해결:'○'};
+  const CC={항공:'#7c3aed',숙소:'#0d9488',과제:'#d97706',멘토:'#2563eb',기타:'#9ca3af'};
+  const sorted=[...filtered].sort((a,b)=>({미해결:0,진행중:1,해결:2}[a.status]??9)-({미해결:0,진행중:1,해결:2}[b.status]??9));
+  wrap.innerHTML=`<div style="display:grid;grid-template-columns:42px 120px 72px 90px 160px 1fr 82px 70px;background:#f9fafb;border-bottom:1.5px solid #e5e7eb">
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">상태</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">본부</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">유형</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">담당자</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">이슈 제목</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">이슈 내용</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">등록일</div>
+    <div class="it-hd"></div>
+  </div>`+sorted.map(i=>{
+    const iG=Array.isArray(i.groups)?i.groups:[i.group];
+    const gPill=iG.map(g=>`<span style="font-size:10px;padding:1px 5px;border-radius:8px;background:${GK[g]?.color||'#e5e7eb'}20;color:${GK[g]?.color||'#6b7280'};font-weight:600">${g}</span>`).join(' ');
+    const sc=SC[i.status]||'#9ca3af';
+    const cc=CC[i.category]||'#9ca3af';
+    return `<div style="display:grid;grid-template-columns:42px 120px 72px 90px 160px 1fr 82px 70px;border-bottom:1px solid #f3f4f6;border-left:3px solid ${sc}" onmouseover="this.style.background='#fafafa'" onmouseout="this.style.background=''">
+      <div class="it-cell" style="justify-content:center;padding-left:0"><span style="font-size:16px;font-weight:800;color:${sc}">${SS[i.status]||'—'}</span></div>
+      <div class="it-cell" style="flex-wrap:wrap;gap:2px">${gPill}</div>
+      <div class="it-cell">${i.category?`<span style="font-size:10px;padding:2px 6px;border-radius:20px;background:${cc}18;color:${cc};font-weight:600">${i.category}</span>`:'—'}</div>
+      <div class="it-cell" style="font-size:12px;font-weight:500">${i.person||'—'}</div>
+      <div class="it-cell" style="font-weight:600;font-size:12px">${i.title}</div>
+      <div class="it-cell" style="font-size:11px;color:#6b7280;line-height:1.5">${(i.content||'—').substring(0,60)}${(i.content||'').length>60?'…':''}</div>
+      <div class="it-cell" style="font-size:11px;color:#9ca3af">${i.date||'—'}</div>
+      <div class="it-cell" style="gap:3px;flex-direction:column">
+        <button class="btn btn-sm" style="font-size:10px;padding:3px 7px" onclick="editIssue(${i.id})">수정</button>
+        <button class="btn btn-sm btn-danger" style="font-size:10px;padding:3px 7px" onclick="deleteIssue(${i.id})">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleDetail(id){}
+
+/* ─── 모달 ─── */
+function openModal(title,body,mode){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=body;
+  document.getElementById('modal-backdrop').classList.add('open');
+  modalMode=mode;
+}
+function closeModal(){
+  document.getElementById('modal-backdrop').classList.remove('open');
+  try{localStorage.removeItem('ojt_v2_issue_draft');}catch{}
+  window._issueDraft={};
+  showSaved();
+}
+document.getElementById('modal-backdrop').addEventListener('click',function(e){if(e.target===this)closeModal();});
+function gv(id){const el=document.getElementById(id);return el?el.value.trim():'';}
+
+function groupSelect(sel,includeAll=false){
+  const allOpt=includeAll?`<option value="ALL"${sel==='ALL'?' selected':''}>전체 공통</option>`:'';
+  return `<select id="f-group"><option value="">선택</option>${allOpt}${GROUPS.map(g=>`<option value="${g.key}"${sel===g.key?' selected':''}>${g.label}</option>`).join('')}</select>`;
+}
+
+/* 비자 폼 */
+function visaForm(v){
+  const steps=v.steps||['','','','',''];
+  const SLABS=['①신청서 작성','②서류 제출','③영사관 접수','④심사 진행','⑤발급 완료'];
+  const sc=SLABS.map((l,i)=>`<div class="form-group"><label class="form-label">${l}</label><select id="f-step${i}">${['','완료','진행중'].map(o=>`<option${steps[i]===o?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
+  const cOpts=['대만','러시아','카자흐스탄','우즈베키스탄','인도네시아'];
+  return `<div class="form-grid">
+    <div class="form-group"><label class="form-label">이름 *</label><input type="text" id="f-name" value="${v.name||''}"></div>
+    <div class="form-group"><label class="form-label">본부 *</label>${groupSelect(v.group)}</div>
+    <div class="form-group"><label class="form-label">파견국</label><select id="f-country">${cOpts.map(c=>`<option${v.country===c?' selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="form-group"><label class="form-label">비자 종류</label><input type="text" id="f-type" value="${v.type||''}"></div>
+    ${sc}
+    <div class="form-group" style="grid-column:span 2"><label class="form-label">비고</label><input type="text" id="f-note" value="${v.note||''}"></div>
+  </div>`;
+}
+
+/* 멘토 폼 */
+function mentorForm(m,preGroup){
+  return `<div class="form-grid">
+    <div class="form-group"><label class="form-label">멘토명 *</label><input type="text" id="f-name" value="${m.name||''}"></div>
+    <div class="form-group"><label class="form-label">본부 *</label>${groupSelect(m.group||preGroup||'')}</div>
+    <div class="form-group"><label class="form-label">역할</label><input type="text" id="f-role" value="${m.role||'총괄멘토'}"></div>
+    <div class="form-group"><label class="form-label">배정 상태</label><select id="f-status"><option${m.status==='배정완료'?' selected':''}>배정완료</option><option${m.status==='미배정'?' selected':''}>미배정</option></select></div>
+    <div class="form-group" style="grid-column:span 2"><label class="form-label">메모</label><input type="text" id="f-note" value="${m.note||''}"></div>
+  </div>`;
+}
+
+/* 이슈 폼 */
+function issueForm(i){
+  const selGroups=Array.isArray(i.groups)?i.groups:(i.group?[i.group]:[]);
+  const groupChoices=[{key:'CIC1',label:'CIC 1본부 (아태)'},{key:'CIC2',label:'CIC 2본부 (유라시아)'},{key:'CIC3',label:'CIC 3본부 (인도네시아)'}];
+  return `<div class="form-grid">
+    <div class="form-group" style="grid-column:span 2">
+      <label class="form-label">본부 * (복수 선택 가능)</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:white">
+        ${groupChoices.map(g=>`<label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:3px 8px;border-radius:6px;border:1px solid ${selGroups.includes(g.key)?'#1F3864':'#e5e7eb'};background:${selGroups.includes(g.key)?'#dbeafe':'white'};color:${selGroups.includes(g.key)?'#1e40af':'#374151'};transition:all .15s" onclick="toggleGroupCheck(this,'${g.key}')">
+          <input type="checkbox" id="fg-${g.key}" value="${g.key}" ${selGroups.includes(g.key)?'checked':''} style="width:13px;height:13px;accent-color:#1F3864"> ${g.label}
+        </label>`).join('')}
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">세부 카테고리</label><select id="f-category" onchange="saveDraft()"><option value="">선택</option><option${i.category==='항공'?' selected':''}>항공</option><option${i.category==='숙소'?' selected':''}>숙소</option><option${i.category==='과제'?' selected':''}>과제</option><option${i.category==='멘토'?' selected':''}>멘토</option><option${i.category==='기타'?' selected':''}>기타</option></select></div>
+    <div class="form-group" style="grid-column:span 2"><label class="form-label">이슈 제목 *</label><input type="text" id="f-title" value="${i.title||''}" oninput="saveDraft()"></div>
+    <div class="form-group"><label class="form-label">상태</label><select id="f-status" onchange="saveDraft()"><option${i.status==='미해결'?' selected':''}>미해결</option><option${i.status==='진행중'?' selected':''}>진행중</option><option${i.status==='해결'?' selected':''}>해결</option></select></div>
+    <div class="form-group"><label class="form-label">담당자</label><input type="text" id="f-person" value="${i.person||''}" oninput="saveDraft()"></div>
+    <div class="form-group" style="grid-column:span 2"><label class="form-label">이슈 내용</label><textarea id="f-content" oninput="saveDraft()">${i.content||''}</textarea></div>
+    <div class="form-group" style="grid-column:span 2"><label class="form-label">조치 계획</label><textarea id="f-plan" oninput="saveDraft()">${i.plan||''}</textarea></div>
+  </div>`;
+}
+
+function openAddVisa(){editId=null;openModal('비자 정보 추가',visaForm({}),'visa');}
+function editVisa(id){editId=id;openModal('비자 정보 수정',visaForm(DB.visa.find(x=>x.id===id)||{}),'visa');}
+function openAddMentor(preGroup){editId=null;openModal('멘토 추가',mentorForm({},preGroup||''),'mentor');}
+function editMentor(id){editId=id;openModal('멘토 수정',mentorForm(DB.mentors.find(x=>x.id===id)||{}),'mentor');}
+function openAddIssue(){
+  editId=null;
+  window._issueDraft={};
+  openModal('이슈 등록',issueForm({}),'issue');
+  attachIssueDraft();
+}
+function editIssue(id){
+  editId=id;
+  window._issueDraft=JSON.parse(JSON.stringify(DB.issues.find(x=>x.id===id)||{}));
+  openModal('이슈 수정',issueForm(DB.issues.find(x=>x.id===id)||{}),'issue');
+  attachIssueDraft();
+}
+function attachIssueDraft(){
+  // 체크박스
+  document.querySelectorAll('[id^="fg-"]').forEach(cb=>{
+    cb.addEventListener('change',saveDraft);
+  });
+  // 텍스트/셀렉트 입력
+  ['f-category','f-title','f-status','f-person','f-content','f-plan'].forEach(fid=>{
+    const el=document.getElementById(fid);
+    if(!el)return;
+    el.addEventListener('input',saveDraft);
+    el.addEventListener('change',saveDraft);
+  });
+}
+function saveDraft(){
+  const checkedGroups=[...document.querySelectorAll('[id^="fg-"]:checked')].map(el=>el.value);
+  window._issueDraft={
+    groups:checkedGroups,
+    group:checkedGroups[0]||'',
+    category:document.getElementById('f-category')?.value||'',
+    title:document.getElementById('f-title')?.value||'',
+    status:document.getElementById('f-status')?.value||'',
+    person:document.getElementById('f-person')?.value||'',
+    content:document.getElementById('f-content')?.value||'',
+    plan:document.getElementById('f-plan')?.value||'',
+  };
+  // 상단 저장 표시
+  const el=document.getElementById('save-status');
+  el.textContent='입력중...';el.className='save-badge';
+  // draft를 localStorage에 임시 저장
+  try{localStorage.setItem('ojt_v2_issue_draft', JSON.stringify({editId, draft:window._issueDraft}));}catch{}
+}
+
+function saveModal(){
+  if(modalMode==='visa'){
+    const steps=Array.from({length:5},(_,i)=>gv('f-step'+i));
+    const o={name:gv('f-name'),group:gv('f-group'),country:gv('f-country'),type:gv('f-type'),steps,note:gv('f-note')};
+    if(!o.name||!o.group){alert('이름과 본부는 필수입니다.');return;}
+    if(editId)Object.assign(DB.visa.find(x=>x.id===editId),o);
+    else{o.id=nextId.visa++;DB.visa.push(o);}
+    saveData('visa');
+  }else if(modalMode==='mentor'){
+    const o={name:gv('f-name'),group:gv('f-group'),role:gv('f-role'),status:gv('f-status'),note:gv('f-note')};
+    if(!o.name||!o.group){alert('멘토명과 본부는 필수입니다.');return;}
+    if(editId)Object.assign(DB.mentors.find(x=>x.id===editId),o);
+    else{o.id=nextId.mentors++;DB.mentors.push(o);}
+    saveData('mentors');
+  }else if(modalMode==='issue'){
+    const d=window._issueDraft||{};
+    const checkedGroups=d.groups&&d.groups.length?d.groups:[...document.querySelectorAll('[id^="fg-"]:checked')].map(el=>el.value);
+    if(!checkedGroups.length){alert('본부를 하나 이상 선택해주세요.');return;}
+    const o={date:new Date().toISOString().slice(0,10),groups:checkedGroups,group:checkedGroups[0],
+      category:d.category||gv('f-category'),title:d.title||gv('f-title'),
+      status:d.status||gv('f-status'),person:d.person||gv('f-person'),
+      content:d.content||gv('f-content'),plan:d.plan||gv('f-plan')};
+    if(!o.title){alert('이슈 제목은 필수입니다.');return;}
+    try{localStorage.removeItem('ojt_v2_issue_draft');}catch{}
+    window._issueDraft={};
+    if(editId)Object.assign(DB.issues.find(x=>x.id===editId),o);
+    else{o.id=nextId.issues++;DB.issues.push(o);}
+    saveData('issues');
+  }
+  closeModal();renderAll();
+}
+
+function toggleGroupCheck(label,key){
+  const cb=document.getElementById('fg-'+key);
+  if(!cb)return;
+  const checked=cb.checked;
+  label.style.background=checked?'#dbeafe':'white';
+  label.style.borderColor=checked?'#1F3864':'#e5e7eb';
+  label.style.color=checked?'#1e40af':'#374151';
+}
+function deleteIssue(id){
+  if(!confirm('이 이슈를 삭제할까요?'))return;
+  DB.issues=DB.issues.filter(x=>x.id!==id);
+  saveData('issues');
+  renderAll();
+}
+
+loadData();
+
+
+/* ── 이슈 매트릭스 ── */
+function getMatrixKey(g,c){return 'mx_'+g+'_'+c;}
+function getMatrixVal(g,c){try{return localStorage.getItem(getMatrixKey(g,c))||'';}catch{return '';}}
+function setMatrixVal(g,c,val){
+  try{localStorage.setItem(getMatrixKey(g,c),val);}catch{}
+  renderMatrix();
+  showSaved();
+}
+function openCellDropdown(g,c){
+  closeAllDropdowns();
+  const dd=document.getElementById('dd-'+g+'-'+c);
+  if(dd)dd.style.display='block';
+  event.stopPropagation();
+}
+function closeAllDropdowns(){
+  document.querySelectorAll('[id^="dd-"]').forEach(d=>d.style.display='none');
+}
+document.addEventListener('click',closeAllDropdowns);
+
+function renderMatrix(){
+  const CATS=['항공','숙소','과제','멘토','기타'];
+  const ROWS=[
+    {key:'CIC1',label:'CIC 1본부 (아태)'},
+    {key:'CIC2',label:'CIC 2본부 (유라시아)'},
+    {key:'CIC3',label:'CIC 3본부 (인도네시아)'},
+  ];
+  const SYM={
+    '미해결':{sym:'✕',col:'#dc2626',bg:'#fee2e2'},
+    '진행중':{sym:'△',col:'#d97706',bg:'#fef3c7'},
+    '해결':  {sym:'○',col:'#16a34a',bg:'#dcfce7'},
+    '':      {sym:'—',col:'#d1d5db',bg:'#f9fafb'},
+  };
+  const tbody=document.getElementById('issue-matrix');
+  if(!tbody)return;
+  tbody.innerHTML=ROWS.map((row,ri)=>{
+    const bg=ri%2===0?'white':'#fafafa';
+    const cells=CATS.map(cat=>{
+      const val=getMatrixVal(row.key,cat);
+      const s=SYM[val]||SYM[''];
+      const opts=['미해결','진행중','해결',''].map(opt=>{
+        const so=SYM[opt]||SYM[''];
+        return `<div onclick="setMatrixVal('${row.key}','${cat}','${opt}');closeAllDropdowns()"
+          style="padding:9px 16px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12px;background:${val===opt?'#f3f4f6':'white'}"
+          onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='${val===opt?'#f3f4f6':'white'}'">
+          <span style="font-size:16px;font-weight:800;color:${so.col};width:22px;text-align:center">${so.sym}</span>
+          <span style="color:#374151">${opt||'해당없음'}</span>
+        </div>`;
+      }).join('');
+      return `<td style="padding:10px 16px;text-align:center;border-bottom:1px solid #f3f4f6;background:${bg}">
+        <div style="position:relative;display:inline-block">
+          <div onclick="openCellDropdown('${row.key}','${cat}')"
+            style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:${s.bg};border:1.5px solid ${s.col}30;transition:all .15s"
+            title="클릭해서 상태 변경">
+            <span style="font-size:18px;font-weight:800;color:${s.col}">${s.sym}</span>
+          </div>
+          <div id="dd-${row.key}-${cat}" style="display:none;position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:999;background:white;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:110px;overflow:hidden">
+            ${opts}
+          </div>
+        </div>
+      </td>`;
+    }).join('');
+    const pill=`<span class="country-pill ${GK[row.key]?.pill||''}" style="font-size:12px">${row.label}</span>`;
+    return `<tr><td style="padding:12px 18px;border-bottom:1px solid #f3f4f6;background:${bg}">${pill}</td>${cells}</tr>`;
+  }).join('');
+}
+
+function renderIssues(){
+  renderMatrix();
+  const wrap=document.getElementById('issue-list-simple');
+  if(!wrap)return;
+  const sf=document.getElementById('f-h-status')?.value||'';
+  const cf=document.getElementById('f-h-cat')?.value||'';
+  const rows=DB.issues.filter(i=>(!sf||i.status===sf)&&(!cf||i.category===cf));
+  if(!rows.length){
+    wrap.innerHTML='<div style="padding:20px;font-size:12px;color:#9ca3af;text-align:center">등록된 이슈가 없습니다.</div>';
+    return;
+  }
+  const SC={미해결:'#dc2626',진행중:'#d97706',해결:'#16a34a'};
+  const SB={미해결:'#fee2e2',진행중:'#fef3c7',해결:'#dcfce7'};
+  const SS={미해결:'✕',진행중:'△',해결:'○'};
+  const CC={항공:'#7c3aed',숙소:'#0d9488',과제:'#d97706',멘토:'#2563eb',기타:'#9ca3af'};
+  const sorted=[...rows].sort((a,b)=>({미해결:0,진행중:1,해결:2}[a.status]??9)-({미해결:0,진행중:1,해결:2}[b.status]??9));
+  wrap.innerHTML=`<div style="display:grid;grid-template-columns:44px 120px 80px 90px 170px 1fr 85px 76px;background:#f9fafb;border-bottom:1.5px solid #e5e7eb">
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">상태</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">본부</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">유형</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">담당자</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">이슈 제목</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">이슈 내용</div>
+    <div class="it-hd" style="font-size:11px;font-weight:600;color:#6b7280">등록일</div>
+    <div class="it-hd"></div>
+  </div>`+sorted.map(i=>{
+    const iG=Array.isArray(i.groups)?i.groups:[i.group];
+    const gP=iG.map(g=>`<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:${GK[g]?.color||'#e5e7eb'}20;color:${GK[g]?.color||'#374151'};font-weight:600">${g}</span>`).join(' ');
+    const sc=SC[i.status]||'#9ca3af';
+    const sb=SB[i.status]||'#f3f4f6';
+    const sym=SS[i.status]||'—';
+    const cc=CC[i.category]||'#9ca3af';
+    return `<div style="display:grid;grid-template-columns:44px 120px 80px 90px 170px 1fr 85px 76px;border-bottom:1px solid #f3f4f6;border-left:3px solid ${sc}" onmouseover="this.style.background='#fafafa'" onmouseout="this.style.background=''">
+      <div class="it-cell" style="justify-content:center"><span style="font-size:16px;font-weight:800;color:${sc}">${sym}</span></div>
+      <div class="it-cell" style="flex-wrap:wrap;gap:2px">${gP}</div>
+      <div class="it-cell">${i.category?`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${cc}18;color:${cc};font-weight:600">${i.category}</span>`:'—'}</div>
+      <div class="it-cell" style="font-size:12px;font-weight:500">${i.person||'—'}</div>
+      <div class="it-cell" style="font-weight:600;font-size:12px">${i.title}</div>
+      <div class="it-cell" style="font-size:11px;color:#6b7280;line-height:1.5">${i.content||'—'}</div>
+      <div class="it-cell" style="font-size:11px;color:#9ca3af">${i.date||'—'}</div>
+      <div class="it-cell" style="gap:3px;flex-direction:column">
+        <button class="btn btn-sm" style="font-size:10px;padding:3px 7px" onclick="editIssue(${i.id})">수정</button>
+        <button class="btn btn-sm btn-danger" style="font-size:10px;padding:3px 7px" onclick="deleteIssue(${i.id})">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
